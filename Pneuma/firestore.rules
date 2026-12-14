@@ -1,0 +1,656 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Email verification is required for all app data, including public posts.
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function uid() { return request.auth.uid; }
+    function deleting(id) { return exists(/databases/$(database)/documents/accountDeletions/$(id)); }
+    function finished(id) {
+      return deleting(id) && get(/databases/$(database)/documents/accountDeletions/$(id)).data.state == 'finished';
+    }
+    function signedIn() { return verified() && !finished(uid()); }
+    function active() { return verified() && !deleting(uid()) && !restricted(uid()); }
+    function cleanup() {
+      return verified() && deleting(uid()) && get(/databases/$(database)/documents/accountDeletions/$(uid())).data.state == 'started';
+    }
+    function restricted(id) {
+      return exists(/databases/$(database)/documents/accountRestrictions/$(id))
+        && get(/databases/$(database)/documents/accountRestrictions/$(id)).data.active;
+    }
+    function moderator() { return active() && request.auth.token.get('moderator', false) == true; }
+    // Terms are accepted once during signup. Existing accounts are not gated
+    // or recorded as having accepted terms they have not seen.
+    function posting() { return active(); }
+    function blocked(a, b) {
+      return existsAfter(/databases/$(database)/documents/blocks/$(a + '_' + b))
+        || existsAfter(/databases/$(database)/documents/blocks/$(b + '_' + a));
+    }
+    function safeText(text) {
+      return text is string && !text.lower().matches('(?s).*(^|[^a-z0-9])(fuck|fucking|motherfucker|nigger|faggot|kill[\\s_]+yourself|i[\\s_]+will[\\s_]+kill[\\s_]+you|send[\\s_]+nudes|child[\\s_]+porn)([^a-z0-9]|$).*');
+    }
+    function removal(path) {
+      let actionId = request.resource.data.moderationActionId;
+      let action = getAfter(/databases/$(database)/documents/moderationActions/$(actionId)).data;
+      return moderator() && action.decision in ['remove', 'remove_restrict'] && action.targetPath == path
+        && action.moderatorId == uid() && action.createdAt == request.time;
+    }
+    function group(id) { return get(/databases/$(database)/documents/circles/$(id)).data; }
+    function member(id) { return uid() in group(id).memberIds; }
+    function writer(id) { return member(id) && group(id).access[uid()] == 'full' && !group(id).get('deleting', false); }
+    function post(id) { return get(/databases/$(database)/documents/posts/$(id)).data; }
+    function postCleanup(id) {
+      return signedIn() && post(id).authorId == uid()
+        && (cleanup() || post(id).get('deleting', false));
+    }
+    function visible(p) {
+      return signedIn() && (p.authorId == uid() || p.isPublic ||
+        p.circleIds.hasAny(get(/databases/$(database)/documents/memberships/$(uid())).data.circleIds));
+    }
+    function shortText(t, max) { return t is string && t.size() > 0 && t.size() <= max; }
+    function stamp(d) { return d.createdAt == request.time; }
+
+    // US Pacific time, including the March/November daylight-saving transitions.
+    function sundayInMonth(year, month) {
+      let weekday = (int(timestamp.date(year, month, 1).toMillis() / 86400000) + 4) % 7;
+      return 1 + (7 - weekday) % 7;
+    }
+    function pacificDate(t) {
+      let spring = timestamp.date(t.year(), 3, sundayInMonth(t.year(), 3) + 7) + duration.value(10, 'h');
+      let autumn = timestamp.date(t.year(), 11, sundayInMonth(t.year(), 11)) + duration.value(9, 'h');
+      let offset = t >= spring && t < autumn ? -7 : -8;
+      return (t + duration.value(offset, 'h')).date();
+    }
+
+    match /communityAcceptances/{id} {
+      // Signup records acceptance before email verification; no other app data
+      // is opened to unverified accounts. Receipts are immutable until cleanup.
+      allow read: if request.auth != null && !finished(uid()) && id == uid();
+      allow create: if request.auth != null && !deleting(uid()) && !restricted(uid()) && id == uid()
+        && request.resource.data.keys().hasOnly(['version', 'acceptedAt', 'adult'])
+        && request.resource.data.version == '2026-10-02'
+        && request.resource.data.adult == true && request.resource.data.acceptedAt == request.time;
+      allow delete: if cleanup() && id == uid();
+    }
+    match /blocks/{id} {
+      allow read: if signedIn() && (resource.data.blockerId == uid() || resource.data.blockedId == uid());
+      allow get: if signedIn() && !exists(/databases/$(database)/documents/blocks/$(id))
+        && id.matches(uid() + '_.*');
+      allow create: if signedIn() && !deleting(uid())
+        && request.resource.data.keys().hasOnly(['blockerId', 'blockedId', 'createdAt'])
+        && request.resource.data.blockerId == uid() && request.resource.data.blockedId is string
+        && request.resource.data.blockedId != uid() && id == uid() + '_' + request.resource.data.blockedId
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.blockedId))
+        && stamp(request.resource.data);
+      allow delete: if signedIn() && (resource.data.blockerId == uid() || (cleanup() && resource.data.blockedId == uid()));
+    }
+    match /accountRestrictions/{id} {
+      allow read: if signedIn() && (id == uid() || moderator());
+      function validRestriction() {
+        let d = request.resource.data;
+        let action = getAfter(/databases/$(database)/documents/moderationActions/$(d.actionId)).data;
+        return moderator() && id != uid()
+          && d.keys().hasOnly(['active', 'reason', 'moderatorId', 'updatedAt', 'actionId'])
+          && d.active is bool && shortText(d.reason, 1000) && d.moderatorId == uid() && d.updatedAt == request.time
+          && action.targetAuthorId == id && action.moderatorId == uid() && action.createdAt == request.time
+          && action.reason == d.reason && (d.active ? action.decision in ['restrict', 'remove_restrict'] : action.decision == 'restore');
+      }
+      allow create, update: if validRestriction();
+    }
+    match /reportQuotas/{id} {
+      allow read: if signedIn() && id == uid();
+      allow create, update: if signedIn() && !deleting(uid()) && id == uid()
+        && request.resource.data.keys().hasOnly(['lastAt', 'reportId'])
+        && request.resource.data.lastAt == request.time
+        && (!exists(/databases/$(database)/documents/reportQuotas/$(id)) || request.time >= resource.data.lastAt + duration.value(30, 's'))
+        && getAfter(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reporterId == uid()
+        && getAfter(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.createdAt == request.time;
+      allow delete: if cleanup() && id == uid();
+    }
+    match /reports/{id} {
+      function targetValid(d) {
+        return d.targetId is string && d.targetId.size() > 0 && d.targetId.size() <= 128 && !d.targetId.matches('.*[/].*')
+          && d.parentId is string && d.parentId.size() <= 128 && !d.parentId.matches('.*[/].*');
+      }
+      function profileReport(d) {
+        let source = get(/databases/$(database)/documents/profiles/$(d.targetId)).data;
+        return d.parentId == '' && d.targetAuthorId == d.targetId && d.title == source.name && d.text == source.bio;
+      }
+      function postReport(d) {
+        let source = post(d.targetId);
+        return d.parentId == '' && visible(source) && !source.get('moderated', false)
+          && d.targetAuthorId == source.authorId && d.title == source.title && d.text == source.description;
+      }
+      function commentReport(d) {
+        let source = get(/databases/$(database)/documents/posts/$(d.parentId)/comments/$(d.targetId)).data;
+        return visible(post(d.parentId)) && !post(d.parentId).get('moderated', false)
+          && !source.get('moderated', false) && d.targetAuthorId == source.authorId && d.title == '' && d.text == source.text;
+      }
+      function updateReport(d) {
+        let source = get(/databases/$(database)/documents/posts/$(d.parentId)/updates/$(d.targetId)).data;
+        return visible(post(d.parentId)) && !post(d.parentId).get('moderated', false)
+          && !source.get('moderated', false) && d.targetAuthorId == post(d.parentId).authorId && d.title == '' && d.text == source.text;
+      }
+      function messageReport(d) {
+        let source = get(/databases/$(database)/documents/circles/$(d.parentId)/messages/$(d.targetId)).data;
+        return member(d.parentId) && !source.get('moderated', false)
+          && d.targetAuthorId == source.authorId && d.title == '' && d.text == source.text;
+      }
+      allow read: if signedIn() && (resource.data.reporterId == uid() || moderator());
+      allow get: if signedIn() && !exists(/databases/$(database)/documents/reports/$(id));
+      // Evidence is compared to the current source; clients cannot forge its
+      // text, author, destination, or report another user's private content.
+      allow create: if signedIn() && !deleting(uid())
+        && request.resource.data.keys().hasOnly(['reporterId', 'kind', 'targetId', 'parentId', 'targetAuthorId', 'category', 'explanation', 'title', 'text', 'createdAt', 'status'])
+        && request.resource.data.reporterId == uid() && targetValid(request.resource.data)
+        && request.resource.data.status == 'open' && stamp(request.resource.data)
+        && getAfter(/databases/$(database)/documents/reportQuotas/$(uid())).data.reportId == id
+        && getAfter(/databases/$(database)/documents/reportQuotas/$(uid())).data.lastAt == request.time
+        && shortText(request.resource.data.explanation, 1000)
+        && request.resource.data.category in ['spam', 'harassment', 'hate', 'sexual', 'child_safety', 'violence', 'self_harm', 'privacy', 'impersonation', 'other']
+        && ((request.resource.data.kind == 'profile' && profileReport(request.resource.data))
+          || (request.resource.data.kind == 'post' && postReport(request.resource.data))
+          || (request.resource.data.kind == 'comment' && commentReport(request.resource.data))
+          || (request.resource.data.kind == 'update' && updateReport(request.resource.data))
+          || (request.resource.data.kind == 'message' && messageReport(request.resource.data)));
+      function resolution() {
+        let d = request.resource.data;
+        let action = getAfter(/databases/$(database)/documents/moderationActions/$(d.actionId)).data;
+        return moderator() && resource.data.status in ['open', 'resolved'] && d.status == 'resolved'
+          && d.diff(resource.data).affectedKeys().hasOnly(['status', 'decision', 'note', 'moderatorId', 'resolvedAt', 'actionId'])
+          && d.decision in ['remove', 'remove_restrict', 'restrict', 'restore', 'dismiss'] && shortText(d.note, 1000)
+          && d.moderatorId == uid() && d.resolvedAt == request.time && action.reportId == id
+          && action.decision == d.decision && action.reason == d.note && action.moderatorId == uid() && action.createdAt == request.time;
+      }
+      allow update: if resolution();
+    }
+    match /moderationActions/{id} {
+      function targetPath(d) {
+        return d.kind == 'post' ? 'posts/' + d.targetId
+          : d.kind == 'profile' ? 'profiles/' + d.targetId
+          : d.kind == 'message' ? 'circles/' + d.parentId + '/messages/' + d.targetId
+          : d.kind == 'update' ? 'posts/' + d.parentId + '/updates/' + d.targetId
+          : 'posts/' + d.parentId + '/comments/' + d.targetId;
+      }
+      function removed(d, actionId) {
+        let r = get(/databases/$(database)/documents/reports/$(d.reportId)).data;
+        let target = r.kind == 'post' ? /databases/$(database)/documents/posts/$(r.targetId)
+          : r.kind == 'profile' ? /databases/$(database)/documents/profiles/$(r.targetId)
+          : r.kind == 'message' ? /databases/$(database)/documents/circles/$(r.parentId)/messages/$(r.targetId)
+          : r.kind == 'update' ? /databases/$(database)/documents/posts/$(r.parentId)/updates/$(r.targetId)
+          : /databases/$(database)/documents/posts/$(r.parentId)/comments/$(r.targetId);
+        return !exists(target) || (getAfter(target).data.moderationActionId == actionId
+          && (r.kind == 'profile' ? getAfter(target).data.bio == '' : getAfter(target).data.moderated == true));
+      }
+      function applied(d, actionId) {
+        let target = /databases/$(database)/documents/accountRestrictions/$(d.targetAuthorId);
+        return (d.decision in ['remove', 'remove_restrict'] ? removed(d, actionId) : true)
+          && (d.decision in ['restrict', 'remove_restrict', 'restore']
+            ? getAfter(target).data.actionId == actionId && getAfter(target).data.active == (d.decision != 'restore') : true);
+      }
+      allow read: if moderator();
+      allow create: if moderator() && applied(request.resource.data, id)
+        && request.resource.data.keys().hasOnly(['reportId', 'targetPath', 'targetAuthorId', 'decision', 'reason', 'moderatorId', 'createdAt'])
+        && request.resource.data.moderatorId == uid() && stamp(request.resource.data)
+        && shortText(request.resource.data.reason, 1000)
+        && request.resource.data.decision in ['remove', 'remove_restrict', 'restrict', 'restore', 'dismiss']
+        && get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.status in ['open', 'resolved']
+        && getAfter(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.actionId == id
+        && getAfter(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.decision == request.resource.data.decision
+        && targetPath(get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data) == request.resource.data.targetPath
+        && get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.targetAuthorId == request.resource.data.targetAuthorId;
+    }
+
+    // A minimal receipt blocks old sessions even after the Auth account is gone.
+    match /accountDeletions/{id} {
+      allow get: if verified() && id == uid();
+      allow create: if verified() && id == uid()
+        && request.auth.token.auth_time * 1000 >= request.time.toMillis() - 300000
+        && request.resource.data.keys().hasOnly(['createdAt', 'state'])
+        && stamp(request.resource.data) && request.resource.data.state == 'started';
+      allow update: if cleanup() && id == uid() && request.resource.data.state == 'finished'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']);
+    }
+
+    // Public profiles deliberately contain no email, credentials, or preferences.
+    match /profiles/{id} {
+      allow read: if signedIn();
+      allow create, update: if active() && id == uid()
+        && safeText(request.resource.data.name) && safeText(request.resource.data.bio)
+        && request.resource.data.keys().hasOnly(['name', 'bio', 'avatar', 'avatarCharacter', 'avatarColor', 'moderationActionId'])
+        && (!('moderationActionId' in request.resource.data) || request.resource.data.moderationActionId == resource.data.get('moderationActionId', ''))
+        && shortText(request.resource.data.name, 50)
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 500
+        && request.resource.data.avatar is int && request.resource.data.avatar >= 0 && request.resource.data.avatar < 5
+        && request.resource.data.get('avatarCharacter', '1') is string
+        && request.resource.data.get('avatarCharacter', '1').matches('^[1-9A-Z]$')
+        && request.resource.data.get('avatarColor', 4283591512) is int
+        && request.resource.data.get('avatarColor', 4283591512) >= 4278190080
+        && request.resource.data.get('avatarColor', 4283591512) <= 4294967295;
+      allow update: if removal('profiles/' + id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'bio', 'moderationActionId'])
+        && request.resource.data.name == 'Member' && request.resource.data.bio == '';
+      allow delete: if cleanup() && id == uid();
+    }
+
+    // A membership index makes canonical posts queryable across several circles.
+    // Users cannot put themselves in an index without joining the matching circle.
+    match /memberships/{id} {
+      function joinedOne() {
+        let old = resource.data.circleIds;
+        let next = request.resource.data.circleIds;
+        let added = next.removeAll(old);
+        return next.size() <= 100 && next.size() == next.toSet().size()
+          && next.size() == old.size() + 1 && next.hasAll(old)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['circleIds'])
+          && added.size() == 1 && added[0] is string
+          && uid() in getAfter(/databases/$(database)/documents/circles/$(added[0])).data.memberIds;
+      }
+      allow read: if signedIn() && id == uid();
+      function removedFrom(circleId) {
+        return circleId is string
+          && ((id == uid()) || (group(circleId).adminId == uid() && id in group(circleId).memberIds))
+          && (!existsAfter(/databases/$(database)/documents/circles/$(circleId))
+            || !(id in getAfter(/databases/$(database)/documents/circles/$(circleId)).data.memberIds));
+      }
+      function removedOne() {
+        let old = resource.data.circleIds;
+        let next = request.resource.data.circleIds;
+        let removed = old.removeAll(next);
+        // Remove all copies of exactly one ID, preserving every unrelated entry.
+        return removed.size() > 0 && removed.toSet().size() == 1
+          && next == old.removeAll([removed[0]]) && removedFrom(removed[0]);
+      }
+      function repairRemoval(old) {
+        let circleId = request.resource.data.removedCircleId;
+        return request.resource.data.circleIds == old.removeAll([circleId]) && removedFrom(circleId);
+      }
+      function deduplicate() {
+        let old = resource.data.circleIds;
+        let next = request.resource.data.circleIds;
+        return id == uid() && next.size() == next.toSet().size()
+          && next.toSet() == old.toSet()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['circleIds']);
+      }
+      allow create: if (active() && id == uid() && request.resource.data == {'circleIds': []})
+        || (signedIn() && request.resource.data.keys().hasOnly(['circleIds', 'removedCircleId'])
+          && request.resource.data.circleIds == [] && repairRemoval([]));
+      allow update: if request.resource.data.keys().hasOnly(['circleIds', 'removedCircleId'])
+        && request.resource.data.circleIds is list
+        && ((active() && id == uid() && joinedOne())
+          || (signedIn() && (removedOne() || repairRemoval(resource.data.circleIds) || deduplicate())));
+      allow delete: if cleanup() && id == uid();
+    }
+
+    match /circles/{id} {
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'adminId', 'isPublic', 'defaultFullAccess', 'memberIds', 'access', 'deleting', 'pinnedMessageId', 'pinnedAt', 'pinVersion'])
+          && (!d.keys().hasAny(['pinnedMessageId', 'pinnedAt', 'pinVersion'])
+            || (d.keys().hasAll(['pinnedMessageId', 'pinnedAt', 'pinVersion'])
+              && (d.pinnedMessageId == null || messageIdValid(d.pinnedMessageId))
+              && d.pinnedAt is timestamp && shortText(d.pinVersion, 128)))
+          && d.get('deleting', false) is bool
+          && shortText(d.name, 50) && d.adminId is string && d.isPublic is bool && d.defaultFullAccess is bool
+          && d.memberIds is list && d.memberIds.size() <= 500 && d.access is map
+          && d.memberIds.size() == d.memberIds.toSet().size()
+          && d.access.keys().toSet() == d.memberIds.toSet() && d.access[d.adminId] == 'full';
+      }
+      function joinSelf() {
+        let d = request.resource.data;
+        let old = resource.data;
+        return !old.get('deleting', false) && !(uid() in old.memberIds)
+          && (old.isPublic || (!blocked(uid(), old.adminId) && !restricted(old.adminId) && exists(/databases/$(database)/documents/circleInvites/$(id + '_' + uid()))))
+          && d.diff(old).affectedKeys().hasOnly(['memberIds', 'access'])
+          && d.memberIds == old.memberIds.concat([uid()])
+          && d.access.diff(old.access).affectedKeys().hasOnly([uid()])
+          && d.access[uid()] == (old.defaultFullAccess ? 'full' : 'restricted')
+          && indexed();
+      }
+      function indexed() {
+        let ids = getAfter(/databases/$(database)/documents/memberships/$(uid())).data.circleIds;
+        return id in ids && ids.size() <= 100 && ids.size() == ids.toSet().size();
+      }
+      function removeMember() {
+        let d = request.resource.data;
+        let old = resource.data;
+        let removed = old.memberIds.removeAll(d.memberIds);
+        return d.diff(old).affectedKeys().hasOnly(['memberIds', 'access'])
+          && removed.size() > 0 && removed.toSet().size() == 1 && removed[0] != old.adminId
+          && d.memberIds == old.memberIds.removeAll(removed)
+          && d.access.diff(old.access).affectedKeys().hasOnly(removed)
+          && (old.adminId == uid() || removed[0] == uid())
+          && (!existsAfter(/databases/$(database)/documents/memberships/$(removed[0]))
+            || !(id in getAfter(/databases/$(database)/documents/memberships/$(removed[0])).data.circleIds));
+      }
+      function freeze() {
+        return resource.data.adminId == uid() && request.resource.data.deleting == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting']);
+      }
+      function messageIdValid(mid) {
+        return shortText(mid, 128) && !mid.matches('.*[/].*');
+      }
+      function pinTargetValid(mid) {
+        let path = /databases/$(database)/documents/circles/$(id)/messages/$(mid);
+        return messageIdValid(mid) && existsAfter(path)
+          && !getAfter(path).data.get('moderated', false)
+          && !blocked(uid(), getAfter(path).data.authorId);
+      }
+      function pinChange() {
+        let d = request.resource.data;
+        return signedIn() && !deleting(uid()) && resource.data.adminId == uid()
+          && !resource.data.get('deleting', false)
+          && d.diff(resource.data).affectedKeys().hasOnly(['pinnedMessageId', 'pinnedAt', 'pinVersion'])
+          && d.pinnedAt == request.time && d.pinVersion != resource.data.get('pinVersion', '')
+          && (d.pinnedMessageId == null || (posting() && pinTargetValid(d.pinnedMessageId)));
+      }
+      allow read: if moderator() || (signedIn() && (resource.data.adminId == uid() || resource.data.isPublic || uid() in resource.data.memberIds
+        || exists(/databases/$(database)/documents/circleInvites/$(id + '_' + uid()))));
+      allow create: if posting() && valid() && safeText(request.resource.data.name) && !request.resource.data.get('deleting', false) && request.resource.data.adminId == uid()
+        && !request.resource.data.keys().hasAny(['pinnedMessageId', 'pinnedAt', 'pinVersion'])
+        && request.resource.data.memberIds == [uid()] && indexed();
+      // Access edits and one-member removals preserve the creator's ownership.
+      // Self-removal remains available when posting is restricted.
+      allow update: if valid() && ((posting() && (joinSelf() || (!resource.data.get('deleting', false) && removeMember()) ||
+        (resource.data.adminId == uid() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['access', 'defaultFullAccess']))))
+        || (signedIn() && !deleting(uid()) && uid() != resource.data.adminId && removeMember())
+        || (cleanup() && (freeze() || removeMember())) || pinChange());
+      allow delete: if cleanup() && resource.data.adminId == uid() && resource.data.get('deleting', false);
+      match /messages/{message} {
+        function validReply() {
+          let mid = request.resource.data.replyToId;
+          let path = /databases/$(database)/documents/circles/$(id)/messages/$(mid);
+          return mid is string && mid.size() > 0 && mid.size() <= 128 && !mid.matches('.*[/].*')
+            && mid != message && exists(path) && !get(path).data.get('moderated', false)
+            && !blocked(uid(), get(path).data.authorId) && !deleting(get(path).data.authorId);
+        }
+        function validMentionAt(mentions, index, members, limit) {
+          let entry = index < mentions.size() ? mentions[index] : {};
+          return index >= mentions.size() || (
+            entry is map && entry.keys().hasOnly(['userId', 'start', 'end'])
+            && entry.userId is string && entry.userId in members
+            && entry.start is int && entry.end is int
+            && entry.start >= 0 && entry.end > entry.start + 1 && entry.end <= limit
+            && (index == 0 || entry.start >= mentions[index - 1].end));
+        }
+        function validMentions() {
+          let mentions = request.resource.data.mentions;
+          let members = group(id).memberIds;
+          // Flutter offsets use UTF-16; a Unicode character can take two units.
+          let limit = request.resource.data.text.size() * 2;
+          return mentions is list && mentions.size() <= 5
+            && validMentionAt(mentions, 0, members, limit)
+            && validMentionAt(mentions, 1, members, limit)
+            && validMentionAt(mentions, 2, members, limit)
+            && validMentionAt(mentions, 3, members, limit)
+            && validMentionAt(mentions, 4, members, limit)
+            ;
+        }
+        allow read: if moderator() || (signedIn() && member(id));
+        allow create: if posting() && writer(id) && safeText(request.resource.data.text) && request.resource.data.keys().hasOnly(['authorId', 'text', 'createdAt', 'replyToId', 'mentions'])
+          && (!('replyToId' in request.resource.data) || validReply())
+          && (!('mentions' in request.resource.data) || validMentions())
+          && request.resource.data.authorId == uid() && safeText(request.resource.data.text) && shortText(request.resource.data.text, 5000) && stamp(request.resource.data);
+        allow update: if removal('circles/' + id + '/messages/' + message)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'moderated', 'moderationActionId'])
+          && request.resource.data.text == '[Removed by moderation]' && request.resource.data.moderated == true;
+        allow delete: if cleanup() && group(id).adminId == uid();
+      }
+    }
+
+    match /friendships/{id} {
+      function participant() { return uid() in resource.data.participantIds; }
+      allow read: if signedIn() && participant();
+      // Missing direct lookups are allowed only for pairs that include the caller.
+      allow get: if signedIn() && !exists(/databases/$(database)/documents/friendships/$(id))
+        && (id.matches(uid() + '_.*') || id.matches('.*_' + uid()));
+      allow create: if posting() && !blocked(uid(), request.resource.data.toId) && !restricted(request.resource.data.toId) && request.resource.data.keys().hasOnly(['fromId', 'toId', 'participantIds', 'status', 'createdAt'])
+        && (!('createdAt' in request.resource.data) || stamp(request.resource.data))
+        && request.resource.data.fromId == uid() && request.resource.data.toId is string && request.resource.data.toId != uid()
+        && id == uid() + '_' + request.resource.data.toId
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.toId))
+        && !deleting(request.resource.data.toId)
+        && request.resource.data.participantIds == [uid(), request.resource.data.toId] && request.resource.data.status == 'pending'
+        && !exists(/databases/$(database)/documents/friendships/$(request.resource.data.toId + '_' + uid()));
+      allow update: if posting() && !blocked(uid(), resource.data.fromId) && !restricted(resource.data.fromId) && !deleting(resource.data.fromId) && resource.data.toId == uid() && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if signedIn() && participant();
+    }
+    function friends(a, b) {
+      return (exists(/databases/$(database)/documents/friendships/$(a + '_' + b))
+        && get(/databases/$(database)/documents/friendships/$(a + '_' + b)).data.status == 'accepted')
+        || (exists(/databases/$(database)/documents/friendships/$(b + '_' + a))
+        && get(/databases/$(database)/documents/friendships/$(b + '_' + a)).data.status == 'accepted');
+    }
+    match /circleInvites/{id} {
+      allow read: if signedIn() && (resource.data.fromId == uid() || resource.data.toId == uid());
+      allow create: if posting() && !blocked(uid(), request.resource.data.toId) && !restricted(request.resource.data.toId) && request.resource.data.keys().hasOnly(['circleId', 'fromId', 'toId', 'createdAt'])
+        && (!('createdAt' in request.resource.data) || stamp(request.resource.data))
+        && request.resource.data.fromId == uid() && request.resource.data.toId is string
+        && id == request.resource.data.circleId + '_' + request.resource.data.toId
+        && group(request.resource.data.circleId).adminId == uid()
+        && !(request.resource.data.toId in group(request.resource.data.circleId).memberIds)
+        && !deleting(request.resource.data.toId)
+        && friends(uid(), request.resource.data.toId);
+      allow delete: if signedIn() && (resource.data.fromId == uid() || resource.data.toId == uid());
+    }
+
+    match /posts/{id} {
+      // Sharing is limited to five circles in this alpha so rules can validate each destination.
+      function destination(ids, i, old) { return ids.size() <= i || (ids[i] is string && (ids[i] in old || writer(ids[i]))); }
+      function destinations(old) {
+        let ids = request.resource.data.circleIds;
+        return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
+          && destination(ids, 0, old) && destination(ids, 1, old) && destination(ids, 2, old)
+          && destination(ids, 3, old) && destination(ids, 4, old);
+      }
+      function validPrayerDuration(d) {
+        return !d.keys().hasAny(['prayerDuration', 'prayerDurationUnit'])
+          || (d.kind == 'prayer' && d.keys().hasAll(['prayerDuration', 'prayerDurationUnit'])
+            && d.prayerDuration is int && d.prayerDuration >= 1 && d.prayerDuration <= 12
+            && d.prayerDurationUnit in ['days', 'weeks', 'months']);
+      }
+      function permanentPrayerOnly() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['prayerDuration', 'prayerDurationUnit'])
+          || (resource.data.kind == 'prayer'
+            && !request.resource.data.keys().hasAny(['prayerDuration', 'prayerDurationUnit']));
+      }
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['authorId', 'kind', 'title', 'description', 'createdAt', 'days', 'frequency', 'prayerDuration', 'prayerDurationUnit', 'tags', 'isPublic', 'answered', 'circleIds', 'deleting', 'moderated', 'moderationActionId', 'updatedAt', 'answeredChangedAt'])
+          && (!('updatedAt' in d) || (d.kind == 'prayer' && d.updatedAt is timestamp))
+          && (!('answeredChangedAt' in d) || (d.kind == 'prayer' && d.answeredChangedAt is timestamp))
+          && validPrayerDuration(d)
+          && d.get('frequency', 'daily') in ['daily', 'everyOtherDay', 'weekly', 'everyOtherWeek', 'monthly']
+          && (d.kind == 'goal' || d.get('frequency', 'daily') == 'daily')
+          && d.get('deleting', false) is bool
+          && d.authorId is string && d.kind in ['goal', 'prayer'] && shortText(d.title, 50)
+          && d.description is string && d.description.size() <= 20000 && d.createdAt is timestamp
+          && d.days is int && d.days > 1 && d.days <= 36500 && d.tags is map && d.tags.size() <= 20
+          && d.isPublic is bool && d.answered is bool && (d.kind == 'prayer' || !d.answered);
+      }
+      function removeAsAdmin() {
+        let removed = resource.data.circleIds.removeAll(request.resource.data.circleIds);
+        return removed.size() == 1 && group(removed[0]).adminId == uid()
+          && resource.data.circleIds.hasAll(request.resource.data.circleIds)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['circleIds']);
+      }
+      function freeze() {
+        return resource.data.authorId == uid() && request.resource.data.deleting == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting']);
+      }
+      allow read: if moderator() || visible(resource.data);
+      allow create: if posting() && request.resource.data.authorId == uid() && valid()
+        && safeText(request.resource.data.title) && safeText(request.resource.data.description) && safeText(request.resource.data.tags.keys().join(' '))
+        && !request.resource.data.get('moderated', false) && !('moderationActionId' in request.resource.data) && stamp(request.resource.data)
+        && !request.resource.data.get('deleting', false) && !request.resource.data.answered && !('answeredChangedAt' in request.resource.data)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time) && destinations([]);
+      allow update: if signedIn() && (freeze() || removeAsAdmin() ||
+        (posting() && safeText(request.resource.data.title) && safeText(request.resource.data.description) && safeText(request.resource.data.tags.keys().join(' ')) && !resource.data.get('moderated', false) && !resource.data.get('deleting', false) && resource.data.authorId == uid() && destinations(resource.data.circleIds)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPublic', 'circleIds', 'answered', 'prayerDuration', 'prayerDurationUnit', 'updatedAt', 'answeredChangedAt'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) || request.resource.data.updatedAt == request.time)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['answeredChangedAt']) || (request.resource.data.answeredChangedAt == request.time && request.resource.data.answered != resource.data.answered))
+        && permanentPrayerOnly())) && valid();
+      allow update: if removal('posts/' + id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'tags', 'moderated', 'moderationActionId'])
+        && request.resource.data.title == '[Removed by moderation]' && request.resource.data.description == ''
+        && request.resource.data.tags == {} && request.resource.data.moderated == true;
+      allow delete: if signedIn() && resource.data.authorId == uid()
+        && (cleanup() || resource.data.get('deleting', false));
+
+      match /comments/{comment} {
+        allow read: if moderator() || (visible(post(id)) && (!post(id).get('moderated', false) || postCleanup(id)));
+        allow create: if posting() && !post(id).get('moderated', false) && !post(id).get('deleting', false) && !deleting(post(id).authorId) && !restricted(post(id).authorId) && !blocked(uid(), post(id).authorId) && visible(post(id))
+          && request.resource.data.keys().hasOnly(['authorId', 'text', 'circleId', 'createdAt'])
+          && request.resource.data.authorId == uid() && safeText(request.resource.data.text) && shortText(request.resource.data.text, 5000) && stamp(request.resource.data)
+          && ((request.resource.data.circleId == null && (post(id).isPublic || post(id).authorId == uid()))
+            || (request.resource.data.circleId is string && request.resource.data.circleId in post(id).circleIds && writer(request.resource.data.circleId)));
+        allow update: if removal('posts/' + id + '/comments/' + comment)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'moderated', 'moderationActionId'])
+          && request.resource.data.text == '[Removed by moderation]' && request.resource.data.moderated == true;
+        // Removing your own reply does not require current posting privileges.
+        allow delete: if postCleanup(id) || (signedIn() && resource.data.authorId == uid());
+      }
+      match /updates/{update} {
+        allow read: if moderator() || (visible(post(id)) && (!post(id).get('moderated', false) || postCleanup(id)));
+        allow create: if posting() && !post(id).get('moderated', false) && !post(id).get('deleting', false) && post(id).authorId == uid() && post(id).kind == 'prayer'
+          && request.resource.data.keys().hasOnly(['text', 'createdAt']) && safeText(request.resource.data.text) && shortText(request.resource.data.text, 20000) && stamp(request.resource.data);
+        allow update: if removal('posts/' + id + '/updates/' + update)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'moderated', 'moderationActionId'])
+          && request.resource.data.text == '[Removed by moderation]' && request.resource.data.moderated == true;
+        allow delete: if postCleanup(id);
+      }
+      match /checkIns/{dayId} {
+        function intervalDays() {
+          let frequency = post(id).get('frequency', 'daily');
+          return frequency == 'everyOtherDay' ? 2 : frequency == 'weekly' ? 7 : frequency == 'everyOtherWeek' ? 14 : frequency == 'monthly' ? 30 : 1;
+        }
+        allow read: if moderator() || (visible(post(id)) && (!post(id).get('moderated', false) || postCleanup(id)));
+        // Each scheduled slot is open only on its Pacific calendar date.
+        allow create: if posting() && !post(id).get('moderated', false) && !post(id).get('deleting', false) && post(id).authorId == uid() && post(id).kind == 'goal'
+          && request.resource.data.keys().hasOnly(['day', 'done', 'createdAt'])
+          && request.resource.data.day is int && dayId == string(request.resource.data.day)
+          && request.resource.data.day >= 0 && request.resource.data.day < post(id).days && request.resource.data.done is bool
+          && ((request.resource.data.day + 1) % intervalDays() == 0 || request.resource.data.day == post(id).days - 1)
+          && stamp(request.resource.data)
+          && pacificDate(request.time) == pacificDate(post(id).createdAt) + duration.value(request.resource.data.day + 1, 'd');
+        allow delete: if postCleanup(id);
+      }
+      match /likes/{user} {
+        allow read: if moderator() || (visible(post(id)) && (!post(id).get('moderated', false) || postCleanup(id)));
+        allow create: if posting() && !post(id).get('moderated', false) && !post(id).get('deleting', false) && !deleting(post(id).authorId) && !restricted(post(id).authorId) && !blocked(uid(), post(id).authorId) && user == uid() && post(id).kind == 'prayer' && post(id).isPublic
+          && request.resource.data.keys().hasOnly(['userId', 'createdAt']) && request.resource.data.userId == uid()
+          && (!('createdAt' in request.resource.data) || stamp(request.resource.data))
+          && getAfter(/databases/$(database)/documents/users/$(uid())/likes/$(id)).data.tags.toSet() == post(id).tags.keys().toSet();
+        allow delete: if signedIn() && (user == uid() || postCleanup(id));
+      }
+    }
+    // Shared hashtag names only. Counts are computed from public posts, so
+    // clients cannot invent totals or index a private Circle post's tags.
+    match /hashtags/{tag} {
+      function indexedPublicTag() {
+        let d = request.resource.data;
+        let source = getAfter(/databases/$(database)/documents/posts/$(d.sourcePostId)).data;
+        return d.keys().hasOnly(['name', 'sourcePostId'])
+          && d.name == tag && shortText(d.name, 64)
+          && tag.matches('^[^\\s/#,]{1,64}$') && safeText(tag)
+          && shortText(d.sourcePostId, 128)
+          && source.isPublic && !source.get('moderated', false)
+          && !source.get('deleting', false) && source.tags.get(tag, false) == true
+          && !deleting(source.authorId) && !restricted(source.authorId)
+          && !blocked(uid(), source.authorId);
+      }
+      allow read: if signedIn();
+      allow create, update: if posting() && indexedPublicTag();
+      allow delete: if moderator();
+    }
+    // Private in-app preferences; these never grant access to content.
+    match /users/{user}/preferences/{id} {
+      allow read, delete: if signedIn() && user == uid();
+      allow create, update: if signedIn() && !deleting(uid()) && user == uid()
+        && id == 'appearance' && request.resource.data.keys().hasOnly(['darkMode'])
+        && request.resource.data.darkMode is bool;
+    }
+    match /users/{user}/notifications/{id} {
+      allow read, delete: if signedIn() && user == uid();
+      allow create, update: if signedIn() && !deleting(uid()) && user == uid()
+        && (id == 'global' || id.matches('^(circle|person)-[^/]{1,128}$'))
+        && request.resource.data.keys().hasOnly(['enabled', 'inbox', 'badges', 'prayerComments', 'prayerLikes', 'prayerUpdates', 'answeredPrayers', 'goalComments', 'goalCheckIns', 'circleMessages', 'circleReplies', 'circleMentions', 'circlePins', 'circleGoals', 'circlePrayers', 'circleComments', 'friendRequests', 'circleInvites'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.get('inbox', true) is bool
+        && request.resource.data.get('badges', true) is bool
+        && request.resource.data.get('prayerComments', true) is bool
+        && request.resource.data.get('prayerLikes', true) is bool
+        && request.resource.data.get('prayerUpdates', true) is bool
+        && request.resource.data.get('answeredPrayers', true) is bool
+        && request.resource.data.get('goalComments', true) is bool
+        && request.resource.data.get('goalCheckIns', true) is bool
+        && request.resource.data.get('circleMessages', true) is bool
+        && request.resource.data.get('circleReplies', true) is bool
+        && request.resource.data.get('circleMentions', true) is bool
+        && request.resource.data.get('circlePins', true) is bool
+        && request.resource.data.get('circleGoals', true) is bool
+        && request.resource.data.get('circlePrayers', true) is bool
+        && request.resource.data.get('circleComments', true) is bool
+        && request.resource.data.get('friendRequests', true) is bool
+        && request.resource.data.get('circleInvites', true) is bool;
+    }
+    // Acknowledgements and prayer subscriptions are private account preferences.
+    match /users/{user}/activityReads/{id} {
+      allow read, delete: if signedIn() && user == uid();
+      allow create, update: if signedIn() && !deleting(uid()) && user == uid()
+        && ((request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is timestamp && request.resource.data.at <= request.time)
+          || (request.resource.data.keys().hasOnly(['version']) && shortText(request.resource.data.version, 256)));
+    }
+    match /users/{user}/prayerFollows/{id} {
+      allow read, delete: if signedIn() && user == uid();
+      allow create: if active() && user == uid() && visible(post(id)) && post(id).kind == 'prayer' && post(id).authorId != uid()
+        && !post(id).get('moderated', false) && !post(id).get('deleting', false) && !blocked(uid(), post(id).authorId)
+        && request.resource.data.keys().hasOnly(['since', 'ignored'])
+        && request.resource.data.since == request.time && request.resource.data.ignored == false;
+      allow update: if signedIn() && !deleting(uid()) && user == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ignored']) && request.resource.data.ignored is bool;
+    }
+    // Preferences are private. A like and its tag interests must be saved atomically.
+    match /users/{user}/likes/{id} {
+      allow read: if signedIn() && user == uid();
+      allow create: if posting() && !post(id).get('moderated', false) && !post(id).get('deleting', false) && !deleting(post(id).authorId) && !restricted(post(id).authorId) && !blocked(uid(), post(id).authorId) && user == uid() && request.resource.data.keys().hasOnly(['tags'])
+        && request.resource.data.tags.toSet() == post(id).tags.keys().toSet()
+        && getAfter(/databases/$(database)/documents/posts/$(id)/likes/$(uid())).data.userId == uid();
+      allow delete: if signedIn() && (user == uid() || postCleanup(id));
+    }
+    // Personal feedback never changes another account's recommendations.
+    match /users/{user}/feedFeedback/{id} {
+      allow read: if signedIn() && user == uid();
+      function validFeedback() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['tags', 'commentId', 'skipped'])
+          && d.tags is list && d.tags.size() <= 20
+          && d.tags.toSet() == post(id).tags.keys().toSet()
+          && d.skipped is bool
+          && (d.commentId == null || (d.commentId is string
+            && d.commentId.size() > 0 && d.commentId.size() <= 128
+            && !d.commentId.matches('.*[/].*') && !d.skipped
+            && getAfter(/databases/$(database)/documents/posts/$(id)/comments/$(d.commentId)).data.authorId == uid()
+            && getAfter(/databases/$(database)/documents/posts/$(id)/comments/$(d.commentId)).data.circleId == null
+            && !getAfter(/databases/$(database)/documents/posts/$(id)/comments/$(d.commentId)).data.get('moderated', false)));
+      }
+      allow create, update: if posting() && user == uid()
+        && post(id).isPublic && post(id).authorId != uid()
+        && !post(id).get('moderated', false) && !post(id).get('deleting', false)
+        && !deleting(post(id).authorId) && !restricted(post(id).authorId)
+        && !blocked(uid(), post(id).authorId) && validFeedback();
+      allow delete: if signedIn() && user == uid();
+    }
+    match /users/{user} { allow delete: if cleanup() && user == uid(); }
+    // Account comment management reads/deletes only the caller's contributions,
+    // including after losing access to a parent. Author filters are mandatory.
+    match /{path=**}/comments/{comment} {
+      allow list, delete: if signedIn() && resource.data.authorId == uid();
+    }
+    match /{path=**}/messages/{message} {
+      allow list, delete: if cleanup() && resource.data.authorId == uid();
+    }
+    // Everything else stays locked.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

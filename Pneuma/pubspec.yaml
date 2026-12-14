@@ -1,0 +1,45 @@
+# Basic Flutter app: Firebase manages authentication; no custom password storage.
+name: prayer_app
+description: Pneuma — Wind, breath, spirit. Prayer, goals, and circles.
+publish_to: none
+version: 0.94.0+940
+
+# The project SDK is pinned in .fvmrc; tools/flutter.ps1 selects it locally.
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.6'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^4.1.1
+  firebase_auth: ^6.1.0
+  cupertino_icons: ^1.0.9
+  cloud_firestore: ^6.10.0
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/branding/ruach-v094.png
+    - assets/fonts/SIL Open Font License.txt
+  fonts:
+    - family: PneumaIcons
+      fonts:
+        - asset: assets/fonts/PneumaIcons.ttf
+    - family: D-DIN
+      fonts:
+        - asset: assets/fonts/D-DIN.otf
+          weight: 400
+        - asset: assets/fonts/D-DIN-Bold.otf
+          weight: 700
+    - family: D-DIN Condensed
+      fonts:
+        - asset: assets/fonts/D-DINCondensed.otf
+          weight: 400
+        - asset: assets/fonts/D-DINCondensed-Bold.otf
+          weight: 700

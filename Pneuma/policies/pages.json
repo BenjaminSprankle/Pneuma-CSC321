@@ -1,0 +1,99 @@
+{
+  "effectiveDate": "October 3, 2026",
+  "operator": "Ben, operating the PneumaLight project",
+  "pages": [
+    {
+      "slug": "privacy",
+      "effectiveDate": "October 4, 2026",
+      "title": "Privacy Policy",
+      "summary": "What Pneuma collects, who can see it, and how to request deletion or other changes.",
+      "sections": [
+        {
+          "heading": "Who operates Pneuma",
+          "paragraphs": ["Pneuma is the prayer, goals, and Circles web app of the PneumaLight project. Its operator is Ben, operating the PneumaLight project. PneumaLight is a project name; this policy does not represent it as an incorporated nonprofit or a tax-exempt organization. Contact the operator at pneumalight.reports@gmail.com."]
+        },
+        {
+          "heading": "Information we collect and use",
+          "items": [
+            "Account information: your email address, display name, email-verification status, and an internal account identifier. Firebase Authentication handles your password; it is not stored in Pneuma's community database.",
+            "Community information: your profile and bio, character/color avatar, prayers, goals, tags, progress/check-ins, updates, comments, likes, Circle messages, friendships, requests, invitations, and membership/access settings. Likes, comments, and forward skips within five seconds can save private hashtag interests used to order your feed.",
+            "Activity preferences: read-notification timestamps, acknowledged requests, and followed or ignored prayer-update preferences are saved privately to your account. These preferences are removed during account deletion.",
+            "Safety information: blocks, signup acceptance version/time and adult self-attestation, report cooldown records, reports and their content copies, moderation decisions, and account restrictions. Reports include the reporting and reported account identifiers, content identifiers, category, explanation, submission time, and status.",
+            "Support information: emails and privacy/deletion requests you send, verification information needed to handle them, and our responses.",
+            "Technical information: Google/Firebase processes network and browser/device information for hosting, authentication, security, and service delivery. Your browser may retain sign-in state and cached app files. The app disables persistent Firestore disk caching, but displayed information can remain in memory during a session."
+          ],
+          "paragraphs": ["We use this information to provide the app, manage sharing and accounts, personalize the feed using your interests, prevent abuse, review reports, respond to requests, and protect the service. We do not sell personal information. The current app has no advertising, marketing-email program, or app-integrated analytics/advertising trackers."]
+        },
+        {
+          "heading": "Sensitive prayers and other people's information",
+          "paragraphs": ["Prayers and goals may reveal religious beliefs, health, relationships, or family circumstances. Share only details you are comfortable disclosing to the selected audience. Ask permission before identifying another person or sharing their private information. Do not submit passwords, financial credentials, medical records, or unnecessary identifying details."]
+        },
+        {
+          "heading": "Who can see community information",
+          "paragraphs": ["Any verified member can read profiles and public posts. Circle posts are available to their authors and current members of a Circle where the post is shared. A post may be shared publicly and in multiple Circles; its comments, updates, check-ins, and likes follow that post's visibility. Circle chat is available to current members. Friend requests and invitations are available to the people involved. Account email and feed interests are not public profile fields.", "Blocking hides the other member's content in your app and prevents specified direct interactions. Shared Circles remain shared, and blocking does not erase screenshots, quotations, downloaded copies, or make previously authorized records secret.", "Reports and content copies are available to the reporter and authorized safety reviewers, including the operator through Firebase. The reported member cannot read a report merely because it concerns them. Resolution notes on a report may be visible to its reporter. The operator can access service records to handle support, safety, and privacy requests."]
+        },
+        {
+          "heading": "Service providers and disclosures",
+          "paragraphs": ["Google provides Firebase Authentication, Cloud Firestore, Firebase Hosting, and app-rendering resources. The community database is configured in Google's nam5 United States multi-region. This does not mean every provider operation or log is confined to that region. Support email passes through your email provider and the project's Gmail inbox. Providers process technical information under their own terms, settings, and retention practices.", "We may disclose information when necessary to respond to a valid legal requirement, protect people's safety, or investigate abuse. We limit disclosure to information relevant to the request or concern. We do not promise absolute security or control over copies other people retain."],
+          "links": [{"label": "Firebase privacy and security information", "href": "https://firebase.google.com/support/privacy/"}]
+        },
+        {
+          "heading": "Temporary prayers",
+          "paragraphs": ["If you choose a temporary prayer, the current app hides it when its selected duration ends. Cleanup removes the stored prayer and its comments, likes, updates, and check-ins while your app is open or when you next sign in. Closing the app, going offline, or interrupted cleanup can delay deletion until you return. Until cleanup finishes, older app versions or other clients with existing permission to read the prayer may still access the stored record. You can change the prayer to Always in Update before deletion starts to keep it.", "Expiry does not remove retained reports and their content copies, historical feed feedback, provider logs or backups, or copies other people keep. Those follow the retention rules below."]
+        },
+        {
+          "heading": "Retention and removal",
+          "paragraphs": ["Account and community records remain until you remove them, complete account deletion, or the operator removes them. Leaving a Circle does not erase earlier contributions. Private feed feedback can remain after a referenced post is removed and is deleted during account deletion. Reports and their content copies, moderation logs, restrictions, support emails, and privacy-request records have no fixed automatic expiry; they remain until the operator manually removes them. Retained safety information is used for review, appeals, and abuse prevention.", "A minimal deletion-security receipt contains your internal account identifier, deletion start time, and cleanup state. After confirming that account cleanup and sign-in-account deletion have completed, the operator retains the receipt for seven days and removes it at the next manual review. This is manual cleanup, so removal may occur later than day seven. An unfinished deletion keeps its receipt and lock until cleanup is completed; it is not treated as a completed deletion.", "Provider logs, email-provider copies, backups, legally required preservation, and copies held by other people can outlast removal from the app. We have not completed a historical orphan-record audit and cannot promise that every old record has already been removed. Contact us if you believe a record remains or want retained safety information reviewed."]
+        },
+        {
+          "heading": "Privacy and deletion requests",
+          "paragraphs": ["You can edit your profile and delete your posts in the app. Use Account → Delete account to request permanent account cleanup. Keep the app open; if cleanup is interrupted, sign in again to finish. You can also email pneumalight.reports@gmail.com to request access, correction, an export, deletion, or review of retained information without installing or signing into the app.", "Send your request from the email associated with your account when possible. State the request and enough information to locate the account. Never send your password, verification codes, or unnecessary identity documents. We verify ownership before disclosing account information or performing deletion, may ask for a reply from the account email, and provide the outcome or explain what remains. Requests are handled manually; we do not guarantee an immediate response. Any applicable legal request deadlines still govern."]
+        },
+        {
+          "heading": "Age, browser preferences, and changes",
+          "paragraphs": ["Pneuma is intended for adults 18 or older in the United States. Signup uses adult self-attestation; the app does not independently verify age or enforce country restrictions. Report a suspected under-18 account to support, and the operator will review it and arrange appropriate restriction/removal.", "The app does not currently track you across unrelated websites for advertising. A browser Do Not Track signal does not change essential sign-in or security processing. You can manage browser storage or sign out through the app.", "Updates to this policy appear here with an updated effective date. Material changes will also be described in an app notice or release information before the changed practice is introduced. Signup acceptance is recorded once for new accounts; an existing account is not silently recorded as accepting new terms merely by signing in."]
+        }
+      ]
+    },
+    {
+      "slug": "terms",
+      "title": "Community Rules and Terms",
+      "summary": "The rules for using Pneuma, sharing sensitive information, and keeping the community safe.",
+      "communityRules": true,
+      "sections": [
+        {"heading": "Operator and contact", "paragraphs": ["Pneuma is operated by Ben, operating the PneumaLight project. PneumaLight is a project name, without a claim of incorporated nonprofit or tax-exempt status. Contact pneumalight.reports@gmail.com for support or appeals."]},
+        {"heading": "Privacy and deletion", "paragraphs": ["Read the Privacy Policy for the information collected, sharing, retention, and request process. You may stop using the app and request account deletion. Removing community content does not guarantee removal of other people's copies or retained safety evidence."], "links": [{"label": "Privacy Policy", "href": "/privacy/"}, {"label": "Account and data deletion", "href": "/delete-account/"}]}
+      ]
+    },
+    {
+      "slug": "delete-account",
+      "title": "Delete your account and data",
+      "summary": "Request Pneuma account deletion from the app or by email, even if you cannot sign in.",
+      "sections": [
+        {"heading": "Delete from the app", "paragraphs": ["Open Pneuma → Account → Delete account. Read the confirmation and confirm your password. Keep the app open while cleanup runs. If it is interrupted, sign in again and choose Finish deleting account. Account deletion is permanent; already deleted data cannot be restored."]},
+        {"heading": "Request deletion without signing in", "paragraphs": ["Email pneumalight.reports@gmail.com with the subject Pneuma account deletion. Send from your account email if possible. Say that you want your account and associated app data deleted and include your display name or account identifier if known. If you cannot access that email, explain the problem so the operator can discuss a safe verification route. You do not need to install the app.", "Do not send your password, sign-in codes, or unnecessary identity documents. The operator verifies ownership before acting and sends a completion notice or explains any remaining cleanup. Requests are reviewed manually and no immediate response is guaranteed."], "links": [{"label": "Email a deletion request", "href": "mailto:pneumalight.reports@gmail.com?subject=Pneuma%20account%20deletion"}]},
+        {"heading": "What is removed", "items": ["The sign-in account, profile, private feed-interest data, prayers/goals, updates, check-ins, comments, messages, likes, friendships, requests, invitations, and membership records located by the cleanup process.", "Circles you created and their chat. Other members' posts retain any other destinations where they were shared.", "Both directions of block records, your signup acceptance receipt, and report cooldown records."], "paragraphs": ["Leaving or being removed from a Circle alone does not delete earlier contributions. Historical orphan records still require an audit; please report suspected remaining records to support."]},
+        {"heading": "What can remain", "paragraphs": ["Reports and their content copies, moderation decisions, account restrictions, and support/request emails remain until the operator manually removes them. Ask support to review retained information. Provider logs/backups and other people's copies may also remain.", "A minimal security receipt prevents old sessions from restoring the account. Once the operator confirms completed account cleanup and deletion of the sign-in account, it is retained for seven days and removed at the next manual review. Unfinished deletion locks stay until cleanup completes. Required legal preservation may delay removal."], "links": [{"label": "Full retention and privacy information", "href": "/privacy/"}]}
+      ]
+    },
+    {
+      "slug": "child-safety",
+      "title": "Child-safety standards",
+      "summary": "Pneuma is for adults. Child exploitation, grooming, and sexual solicitation of minors are prohibited.",
+      "sections": [
+        {"heading": "Prohibited conduct", "paragraphs": ["Pneuma prohibits child sexual abuse or exploitation material, grooming, sexual solicitation of minors, and using the community to exploit or endanger children. Accounts are intended for adults 18 or older. Adult self-attestation is not independent age verification."]},
+        {"heading": "How to report", "paragraphs": ["Use the in-app report button on the relevant profile, post, comment, update, or Circle message and choose Child safety. For an under-18 account, inaccessible content, or another concern, email pneumalight.reports@gmail.com. Include a report reference, account identifier, or location of the concern if known. Do not download, forward, or email copies of suspected child sexual abuse material."]},
+        {"heading": "Review and response", "paragraphs": ["Ben, operating the PneumaLight project, handles child-safety reports and reviews them manually through Firebase. The operator may restrict access, remove content, arrange removal of an under-18 account, and handle required reporting or preservation through appropriate official channels. Reports are not monitored continuously; there is no guaranteed response time.", "For immediate danger, contact local emergency services. In the United States, suspected online child sexual exploitation can also be reported directly to NCMEC's CyberTipline."], "links": [{"label": "NCMEC CyberTipline", "href": "https://report.cybertip.org/"}]}
+      ]
+    },
+    {
+      "slug": "support",
+      "title": "Support and privacy requests",
+      "summary": "Contact the PneumaLight operator about accounts, privacy, deletion, safety, or appeals.",
+      "sections": [
+        {"heading": "Contact", "paragraphs": ["Email pneumalight.reports@gmail.com. Ben, operating the PneumaLight project, handles requests manually. No immediate response time is guaranteed. If your email app does not open, copy the address into your email service."], "links": [{"label": "Email support", "href": "mailto:pneumalight.reports@gmail.com?subject=Pneuma%20support"}]},
+        {"heading": "What to include", "items": ["Account help: describe the issue and send from your account email when possible.", "Privacy: specify whether you want access, correction, an export, deletion, or review of retained data.", "Appeals: include the report reference or account identifier and explain what should be reviewed.", "Safety: use the in-app report button when available. Do not send copies of child sexual abuse material."], "paragraphs": ["Never send your password or sign-in codes. We verify ownership before disclosing account information or deleting an account. For immediate danger, contact emergency services."], "links": [{"label": "Deletion instructions", "href": "/delete-account/"}, {"label": "Child-safety standards", "href": "/child-safety/"}]}
+      ]
+    }
+  ]
+}

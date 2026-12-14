@@ -1,0 +1,261 @@
+[
+  {
+    "category": "Getting started & your account",
+    "questions": [
+      [
+        "What is new in V0.93?",
+        "Feed now opens in For You with friends’ public posts. Switch to Public for everyone’s public posts, search above the category tabs, select tag suggestions with public-post counts, and click hashtags to filter the Feed. The What’s New tab has sample screenshots."
+      ],
+      [
+        "What is new in V0.9?",
+        "Circle chat now groups consecutive messages under a small name, puts a transparent profile picture beside each bubble, and shows centered date-and-time markers. Only clicking the profile picture opens a profile. Click a bubble to reveal or hide its timestamp and message controls. Admins can still pin one message per Circle. The What’s New tab has sample screenshots."
+      ],
+      [
+        "What is Pneuma?",
+        "Pneuma is a place to share prayer requests, support others, and work on goals with your community. Start with Home, discover public prayers in Feed, or join a Circle."
+      ],
+      [
+        "How do I navigate the app and Home tabs?",
+        "The bottom bar has Circles, Create, Home, Feed, and Account, with Home in the center. Inside Home, the paper plane on the left opens Prayers, the target circle in the center opens Goals, and the check mark on the right opens Inbox. Home opens to Inbox. Hover over or long-press an icon to see its label. The menu at the top contains your account shortcut and Log out."
+      ],
+      [
+        "Who can use Pneuma?",
+        "Pneuma is currently an 18+ beta. Sign up with your email and password, accept the Community Rules, and verify your email before using the app."
+      ],
+      [
+        "How do I verify my email or reset my password?",
+        "Use the verification email sent after signup. You can resend it from the verification screen. If you cannot log in, choose Forgot password on the login screen and check your inbox and spam folder."
+      ],
+      [
+        "How do I change my profile or appearance?",
+        "Open Account to edit your name, bio, and profile picture. Use the Settings section on Account to switch between light and dark mode. Your theme choice is saved to your account."
+      ],
+      [
+        "How do I delete my account?",
+        "Open Account and choose Delete account. Confirm your password and keep the app open while cleanup finishes. If cleanup is interrupted, sign back in to resume it. Deleting an account removes its app data and login; it does not erase content other people independently posted."
+      ],
+      [
+        "Will the app remember dark mode?",
+        "Yes. Change Dark mode under Account → Settings. Your choice is saved to your account and restored when you return or sign in on another device. It may take a moment to load after signing in."
+      ]
+    ]
+  },
+  {
+    "category": "Notifications",
+    "questions": [
+      [
+        "Where do I change notifications?",
+        "Open Account → Settings → Notifications. Use the master switch, then expand Prayers, Goals, Circles, or Friends & requests to choose alert types. Settings are saved to your account."
+      ],
+      [
+        "Can I hide red dots but keep my Inbox?",
+        "Yes. Show activity in Inbox and Show red notification dots are separate switches. Turning alerts off keeps prayers, goals, chats, and pending requests available in their usual places."
+      ],
+      [
+        "Can I mute a Circle or a person?",
+        "Yes. Under Account → Settings → Notifications → By Circle or By person, select a source. Turn its notifications off to mute it, or adjust individual categories. Muting notifications does not block a person or hide their posts. Global switches still apply everywhere."
+      ],
+      [
+        "Can I keep replies and pins while silencing ordinary Circle messages?",
+        "Yes. Turn New chat messages off, and leave Replies to my messages and New or replaced pinned messages on. You can do this globally or for one Circle."
+      ],
+      [
+        "Will I get phone alerts, sounds, or emails?",
+        "These controls apply inside Pneuma only. Push notifications, notification sounds, and email alerts are not available yet. Goal alerts appear when you use the app on a scheduled check-in day."
+      ],
+      [
+        "How do I restore defaults?",
+        "Use Use default settings for a Circle or person, or Reset notification settings to restore all alert switches and remove source overrides. Ignored prayer subscriptions are separate; use Follow again under Ignored prayer updates. Turning an alert back on may show activity you have not acknowledged."
+      ],
+      [
+        "Which activity appears in Inbox?",
+        "Depending on your settings, Inbox shows comments and new likes on your prayers, comments on your goals, author updates and answered status changes on followed prayers, and available goal check-ins. Chat, pins, and requests use red dots in their existing sections. Older likes without activity timestamps do not create new notifications."
+      ],
+      [
+        "What does a yellow Circle dot mean?",
+        "A yellow dot means an unread mention of you. It takes priority over ordinary red Circle activity. Opening the Circle marks its current activity as read. Control Mentions of you under Account → Settings → Notifications → Circles, including person and Circle overrides. These are in-app alerts; push notifications are not available yet."
+      ]
+    ]
+  },
+  {
+    "category": "Home & notifications",
+    "questions": [
+      [
+        "What are the three Home tabs?",
+        "Prayers lists your prayer names. Inbox opens by default and brings together new comments on your prayers, updates to prayers you follow, and goal check-ins due today. Goals lists your goal names. Click a name to open the full item."
+      ],
+      [
+        "How do the filters and sorts work?",
+        "Filter Inbox by All, Prayers, Updates, or Progress. All orders items by when the original prayer or goal was created, newest first. Your Prayers and Goals can be sorted by date created or most comments. Prayers also offers Unanswered first; Goals offers In progress first. Within these groups, newer items come first."
+      ],
+      [
+        "Why did an Inbox item disappear?",
+        "Opening an item marks the activity you saw as read. Your prayer or goal stays in its library. A later comment, prayer update, or scheduled check-in can put it back in Inbox."
+      ],
+      [
+        "What do the tiny red dots mean?",
+        "Red dots show unread activity in Home, its tabs, and your Circles, plus incoming friend or Circle requests under Account. Open the item, Circle, or Requests tab to clear its notification. These are in-app indicators."
+      ],
+      [
+        "Can I stop updates from a prayer?",
+        "Choose Ignore updates from its Inbox options or the prayer detail. This keeps your like and comments. To follow again, use Account → Settings → Ignored prayer updates, or Follow updates on the prayer. Read and ignore settings are saved to your account."
+      ]
+    ]
+  },
+  {
+    "category": "Prayers & the Feed",
+    "questions": [
+      [
+        "Who can see my prayer?",
+        "Your own prayers appear in Home. A public prayer can appear in Feed; a prayer shared to a Circle can be viewed by that Circle’s members. Keep public sharing off and share to no Circles for a prayer only your account can access through the app."
+      ],
+      [
+        "How do I update or mark a prayer answered?",
+        "Open your prayer and choose Update. Add an update, change its answered status, or do both. People who liked or commented on it can see later updates in Inbox unless they ignored updates."
+      ],
+      [
+        "What do comments and likes count?",
+        "The full prayer card shows its comment count and like count. Compact Home rows only show names for quick access. Public prayers support liking. One account contributes one like; clicking again removes it."
+      ],
+      [
+        "Can a prayer have a time limit?",
+        "Yes. Create a prayer with a duration in days, weeks, or months, or choose Always. A month is 30 days. A prayer’s duration and answered status are separate. You can change a timed prayer to Always from its update screen."
+      ],
+      [
+        "How does Feed choose prayers?",
+        "Feed shows public prayers and uses your likes, comments, and skipped items to help choose recommendations. Community safety filters and blocks also affect what you see."
+      ],
+      [
+        "What is the difference between For You and Public?",
+        "For You opens first and shows current friends’ public posts. Public shows everyone’s public posts, including yours. Click the top-right button to switch. Both keep Answered, Goals and Unanswered. Private Circle posts stay private."
+      ],
+      [
+        "How do I search Feed?",
+        "Use Search Feed above the three category tabs. Words match loaded titles, descriptions, tags and known author names. Load more explores additional posts. Hashtags match exact tags and fetch older matches. Multiple words or hashtags must all match. Search stays within your selected mode and category."
+      ],
+      [
+        "How do hashtag suggestions and counts work?",
+        "Type a tag in Search Feed or the post’s tags field, then choose a suggestion. Its count covers stored public posts across all authors and categories, excluding private posts. Counts can take up to a minute to refresh; unavailable counts are labeled. Expired or deleting posts can remain in totals briefly."
+      ],
+      [
+        "What happens when I click a hashtag?",
+        "The app opens Feed, fills Search Feed with that hashtag and filters the selected view. Switch mode or category to explore more matches."
+      ]
+    ]
+  },
+  {
+    "category": "Goals & check-ins",
+    "questions": [
+      [
+        "When can I check in?",
+        "Every goal uses Pacific time. A scheduled check-in opens at midnight on its check-in date and closes at the next midnight. You can answer anytime that day, even if you created the goal at 3 p.m. Daylight-saving changes follow the Pacific calendar."
+      ],
+      [
+        "Does a weekly or monthly check-in stay open all week or month?",
+        "No. Each check-in is open only on its scheduled date. Schedules can be daily, every other day, weekly, every other week, or monthly. Monthly means every 30 days. A final shorter period still has a check-in on the goal’s final date."
+      ],
+      [
+        "What happens if I miss a day or answer No?",
+        "An unanswered scheduled check-in becomes a missed check-in after its day closes. No records an unsuccessful check-in. Off days do not count as missed check-ins. Submitted answers cannot be changed."
+      ],
+      [
+        "What do the two percentages mean?",
+        "The top percentage shows successful check-ins out of the goal’s full plan. The bottom percentage shows successful check-ins out of the check-ins that have become due. The ten dots show progress through the plan."
+      ],
+      [
+        "Can I still find an older or finished goal?",
+        "Yes. The Goals tab keeps all your goals. In progress first puts active goals above finished ones; date created lets you browse everything by age."
+      ],
+      [
+        "Can I add hashtags to a goal?",
+        "Yes. The tags field is available when creating prayers and goals. Choose suggestions or enter your own tags, separated by spaces or commas. Public posts contribute to public-tag counts."
+      ]
+    ]
+  },
+  {
+    "category": "Circles & friends",
+    "questions": [
+      [
+        "How do I reply to a particular Circle message?",
+        "Double-click a message, or double-tap on a phone. Responding to… appears above the message input; use its close button to cancel. Send normally. The reply keeps a small reference that you can click to jump to the original. Older originals open an earlier conversation with Back to latest. View-only members cannot send replies."
+      ],
+      [
+        "Why does a reply say Original message unavailable?",
+        "The original may have been deleted, moderated, or written by a blocked member. Replies store a reference instead of copying the original text. You can still read the reply itself when you have access to it."
+      ],
+      [
+        "How do names, profile pictures, and times work in Circle chat?",
+        "A name appears above a consecutive run from one sender and repeats when the sender changes. Clicking the name does nothing; click the small profile picture beside any bubble to open the profile. Centered date-and-time markers appear at the first visible message, on a new day, and after at least 30 minutes without messages, in your device’s local time zone. Clicking a bubble reveals its exact timestamp and message controls; clicking again hides them."
+      ],
+      [
+        "Who can pin a Circle message?",
+        "Only the Circle administrator, who created the Circle, can pin or unpin messages. Having Full access does not make you an administrator. All current members, including view-only members, can read a visible pin."
+      ],
+      [
+        "How do I pin, replace, or unpin a message?",
+        "As the administrator, open Circle chat and click the message to reveal its timestamp, report flag, and three-dot menu beneath the bubble. Choose the three-dot options → Pin message. Click the message again to hide the controls. Each Circle has exactly one pin. Pinning another message replaces it. Use the close button in the pinned banner or the original message’s options → Unpin message to remove the pin. The original chat message stays."
+      ],
+      [
+        "Can I undo a pin change?",
+        "After a saved pin, replacement, or unpin, choose Undo in the confirmation toast. Undo restores the previous selection only if the pin has not changed again in another session. A deleted, moderated, or blocked previous message cannot be restored as a visible pin."
+      ],
+      [
+        "How do I read a pinned message, including an older one?",
+        "The banner shows the author and a short preview. Expand it to read more, or choose View message. This jumps to an available message in chat or opens a full-message sheet for an older or offscreen message. Pins remain available outside the recent-message window. In tight layouts, use the banner’s View message icon. New or replaced visible pins can trigger the Circle’s red dot; opening the Circle marks visible activity as read."
+      ],
+      [
+        "Why did a pinned message disappear?",
+        "The administrator may have replaced or unpinned it. Deleted or moderated originals are hidden, and blocked members’ messages are hidden from your view. If you leave or are removed from a Circle, its pinned message and chat are no longer available to you."
+      ],
+      [
+        "How do I join a Circle?",
+        "Open Circles to find public Circles and join them. Private Circles require an invitation. Incoming invitations are in Account → Friends, requests, and posts → Requests."
+      ],
+      [
+        "What can Circle members do?",
+        "Members can view shared posts and chat. Full-access members can also write, comment, and share items. The Circle administrator chooses default access and can manage members’ permissions."
+      ],
+      [
+        "How do I add friends?",
+        "Open Account → Friends, requests, and posts → Friends, then Find people. Open a profile to send a friend request. Accept or decline incoming requests from the Requests tab."
+      ],
+      [
+        "Can I leave a Circle?",
+        "Open the Circle and choose Leave circle if you are a member other than its administrator. Your existing shared content remains. Administrators have Circle-management options; deleting a Circle removes the Circle and its chat, while shared posts can still exist in their other destinations."
+      ],
+      [
+        "How do I mention someone in a Circle?",
+        "Type @ and choose a current Circle member from the list. Mentioning… above the input confirms their account is linked. On a keyboard, pressing Enter after a complete, unique name selects that person. You can mention up to five people in a message. Editing a selected name removes its link."
+      ],
+      [
+        "What if two Circle members have the same name?",
+        "Choose the person from the list using their avatar and member code. Names do not need to be unique: each selected mention links the specific account. Enter will ask you to choose when a name is ambiguous. Clicking a mention in a sent message opens that account’s profile."
+      ]
+    ]
+  },
+  {
+    "category": "Safety, privacy & support",
+    "questions": [
+      [
+        "How do I report or block someone?",
+        "Use the report control on a post, comment, update, message, or profile. Explain what happened. You can block members from their profile and manage blocked members under Account → Settings → Community safety and blocked members."
+      ],
+      [
+        "Does blocking delete the other person’s content?",
+        "Blocking hides their content from your view and limits interactions. It does not delete their account or rewrite shared Circle membership. Unblocking does not restore a removed friendship."
+      ],
+      [
+        "Where do I find the rules and privacy information?",
+        "Account and the login screen link to the Community Rules and policy pages. Read the Privacy Policy for information about data handling, sharing, account deletion, and limitations."
+      ],
+      [
+        "What should I do if saving fails?",
+        "Check your connection and the app’s status message, then retry. Posting can also be limited by Circle permissions, blocked interactions, or a community restriction. Contact support from Account if the problem continues."
+      ],
+      [
+        "How do I contact support or appeal a restriction?",
+        "Use Contact on Account or the support link below. Include what you were doing and the error you saw. Avoid sending your password or private information you do not need to share."
+      ]
+    ]
+  }
+]
